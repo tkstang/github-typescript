@@ -8,7 +8,9 @@ it through actions/github-script. The editable implementation is action.yml;
 
 - Use the packageManager-pinned pnpm: pnpm install --frozen-lockfile.
 - pnpm typecheck checks committed CI fixtures and verification scripts.
-- pnpm test:release checks release helpers on Node 26 with disposable Git remotes.
+- `pnpm test:release` checks release helpers on Node 26 with disposable Git remotes.
+  Follow [Writing GitHub Actions with TypeScript](obsidian://open?vault=Vault&file=03%20-%20Areas%2FEngineering%2FConventions%2FCI%2FWriting%20GitHub%20Actions%20with%20TypeScript)
+  in the active vault or the [Foundations convention](https://github.com/tkstang/foundations/blob/main/conventions/git-ci-release.md#external-typescript-workflow-logic).
 - actionlint checks workflows and requires a separately installed binary.
 - The Test Action CI job is the actual composite-action acceptance test. Local
   typechecking does not prove GitHub runner behavior.
@@ -27,7 +29,8 @@ existing support floors and public input/output contracts unless deliberately ch
 - Preserve default/named run exports, injected core/github/context/args and failure
   propagation. Use fixed expected outputs rather than recomputing results.
 - Release checks must run reusable CI at the exact tagged commit. Follow the
-  [README release procedure](README.md#release-contract).
+  [README release procedure](README.md#release-contract). Preserve monotonic stable
+  versions and the explicit expected-ref lease, including first publication.
 - `update-major` writes to origin. Release tests must use disposable local remotes;
   real tags and publication require explicit approval.
 - Pin Actions to reviewed commits; check their bundled runtimes when updating pins.
