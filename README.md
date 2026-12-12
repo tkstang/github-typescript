@@ -438,7 +438,10 @@ credential is needed.
 A stable release creates a missing major tag or advances it to a higher version.
 The current target's committed `package.json` must identify a stable version in
 the same major, and its full version tag on `origin` must point to that commit.
-Rerunning the same commit or finishing an older release leaves the tag alone.
+An exact retry or a verified older release leaves the tag alone. If the current
+target is missing from the checkout, the job fails without moving the tag.
+When the major is absent, a validated release can create it. A higher version
+tag alone cannot establish that its release checks passed.
 One push leases the observed tag object (or requires the tag to still be absent).
 If another job changes it first, the stale push cannot overwrite that change.
 

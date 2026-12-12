@@ -52,16 +52,23 @@ function tagTarget(refs: Map<string, string>, tag: string) {
 }
 
 function currentRelease(major: string, commit: string, refs: Map<string, string>) {
+  let manifest: string;
   try {
-    const { version } = JSON.parse(git(['show', `${commit}^{commit}:package.json`]));
-    const current = releasePlan(`v${version}`, version);
-    if (!current.prerelease && current.major === major && tagTarget(refs, current.tag) === commit) {
-      return current.tag;
-    }
+    manifest = git(['show', `${commit}^{commit}:package.json`]);
   } catch {
-    // The remote may have advanced beyond the objects in this checkout.
+    throw new Error(`Cannot read package.json for current ${major} at ${commit}. Retry from a fresh full checkout.`);
   }
-  throw new Error(`Cannot verify current ${major} at ${commit} against a matching stable release tag and package.json`);
+  let current: ReturnType<typeof releasePlan>;
+  try {
+    const { version } = JSON.parse(manifest);
+    current = releasePlan(`v${version}`, version);
+  } catch {
+    throw new Error(`Invalid package version for current ${major} at ${commit}`);
+  }
+  if (current.prerelease || current.major !== major || tagTarget(refs, current.tag) !== commit) {
+    throw new Error(`Cannot verify current ${major} at ${commit} against a matching stable release tag`);
+  }
+  return current.tag;
 }
 
 function updateMajor(plan: ReturnType<typeof validate>['plan'], refs: Map<string, string>) {

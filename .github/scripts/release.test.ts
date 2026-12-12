@@ -132,12 +132,29 @@ test('stable updates compare numeric versions and lease the raw annotated major'
   assert.equal(f.major(), f.commit);
 });
 
-test('a stale verified release leaves a newer stable version in place', (t) => {
-  const f = fixture('1.0.9', { currentVersion: '1.0.10' });
-  t.after(() => rmSync(f.root, { recursive: true, force: true }));
+for (const [version, currentVersion] of [['1.0.9', '1.0.10'], ['1.1.9', '1.2.0']]) {
+  test(`a stale ${version} release leaves ${currentVersion} in place`, (t) => {
+    const f = fixture(version, { currentVersion });
+    t.after(() => rmSync(f.root, { recursive: true, force: true }));
+    const result = f.invoke('update-major');
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(f.major(), f.previous);
+  });
+}
+
+test('a newer target missing from the checkout requires a fresh retry', (t) => {
+  const f = fixture(); t.after(() => rmSync(f.root, { recursive: true, force: true }));
+  const other = join(f.root, 'other');
+  f.git('clone', '--quiet', '--no-checkout', f.remote, other);
+  f.git('-C', other, 'checkout', '--detach', f.commit);
+  writeFileSync(join(other, 'package.json'), '{"version":"1.0.6"}\n');
+  f.git('-C', other, '-c', 'user.name=Other', '-c', 'user.email=other@example.invalid', 'commit', '-qam', 'newer');
+  const winner = f.git('-C', other, 'rev-parse', 'HEAD');
+  f.git('-C', other, 'push', '--force', 'origin', 'HEAD:refs/tags/v1', 'HEAD:refs/tags/v1.0.6');
   const result = f.invoke('update-major');
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(f.major(), f.previous);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /fresh full checkout/);
+  assert.equal(f.major(), winner);
 });
 
 test('an invalid, prerelease or wrong-major current version blocks promotion', (t) => {
