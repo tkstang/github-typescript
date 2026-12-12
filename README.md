@@ -409,7 +409,7 @@ target. The checker retains TypeScript 5.8 and Node 22 declarations as a small
 maintenance dependency set.
 
 The `Test Action` CI job executes the local composite action on a GitHub-hosted
-runner. Its checked-in fixtures cover default and named exports, injected context,
+runner. Its fixtures check default export precedence, named fallback, injected context,
 JSON/string outputs, literal shell-looking input and distinct failure boundaries.
 The verification script runs directly with Node after typechecking. It makes no
 GitHub API writes. Local typechecking and workflow linting do not replace this
@@ -432,9 +432,18 @@ Use Node 26 and the pinned pnpm for maintenance. After release approval:
 Tags must be `vX.Y.Z` or valid SemVer prereleases matching the committed version.
 Annotated tags work; build metadata and floating tags are not release triggers.
 The workflow checks the exact tagged commit with reusable CI, then revalidates
-before creating the release. Stable releases move the major tag in one update;
-prereleases leave it unchanged. No npm credential is needed.
+before creating the release. Prereleases leave the major tag unchanged. No npm
+credential is needed.
 
-Keep the released commit at the main branch tip until the job finishes. If the
-major-tag update fails after release creation, inspect the job before retrying.
-Merging preparation changes does not authorize tags or publication.
+A stable release creates a missing major tag or advances it to a higher version.
+The current target's committed `package.json` must identify a stable version in
+the same major, and its full version tag on `origin` must point to that commit.
+Rerunning the same commit or finishing an older release leaves the tag alone.
+One push leases the observed tag object (or requires the tag to still be absent).
+If another job changes it first, the stale push cannot overwrite that change.
+
+Keep the released commit at the main branch tip until the job finishes. A failed
+major update can leave a published release. Inspect the remote major, full tags
+and committed versions before retrying with a fresh checkout. Resolve any missing
+or inconsistent release evidence before proceeding. Never force a retry past the
+lease. Merging preparation changes does not authorize tags or publication.
